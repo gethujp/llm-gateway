@@ -6,13 +6,16 @@ import { createLLMService } from "./llm/createLLMService.js";
 import type { ChatRequest, ChatResponse } from "./types.js";
 import { randomUUID } from "node:crypto";
 import { createLocalLLMClient } from "./llm/createLocalLLMClient.js";
+import { createRAGClient } from "./llm/createRAGClient.js";
 
 export function buildApp() {
   const app = fastify({ logger: true });
 
   const llmClient = createLocalLLMClient();
 
-  const llmService = createLLMService(llmClient);
+  const ragClient = createRAGClient(llmClient);
+
+  const llmService = createLLMService(ragClient);
 
   app.addHook("onRequest", async (request) => {
     request.requestId = randomUUID();
@@ -92,7 +95,7 @@ export function buildApp() {
       (async function* () {
         try {
           // Use request.signal to propagate disconnects to Ollama
-          const eventStream = llmClient.stream(body, request.signal);
+          const eventStream = ragClient.stream(body, request.signal);
 
           for await (const event of eventStream) {
             // ALWAYS yield a string
